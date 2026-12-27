@@ -1,6 +1,12 @@
 # XARION / decancer
 
-A maintained snapshot in the XARION project collection. The current source tree and license are retained. The full upstream Git history was too large to transfer in this copy. Changes made here will be documented after verification.
+> A library that detects and filters common unicode confusables/homoglyphs.
+
+**Rust** &nbsp;·&nbsp; **MIT** &nbsp;·&nbsp; XARION project collection
+
+This repository keeps the existing license and copyright notices. Project-specific changes in this copy will be documented as they are verified.
+
+The current source tree is preserved as a snapshot. The full earlier Git history is not included.
 
 ---
 
