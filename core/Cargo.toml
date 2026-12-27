@@ -1,0 +1,60 @@
+[package]
+name = "decancer"
+version = "4.1.0"
+edition = "2024"
+authors = ["null (https://github.com/null8626)"]
+description = "A library that detects and filters common unicode confusables/homoglyphs."
+readme = "README.md"
+repository = "https://github.com/null8626/decancer"
+license = "MIT"
+keywords = ["security", "unicode", "homoglyphs", "moderation", "confusables"]
+categories = ["parsing", "text-processing", "value-formatting"]
+exclude = ["rustfmt.toml"]
+rust-version = "1.87.0"
+
+[dependencies]
+serde = { version = "1", default-features = false, optional = true }
+regex = { version = "1", default-features = false, features = ["std", "perf"], optional = true }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+criterion = { version = "0.8", default-features = false }
+serde_json = "1"
+rand = "0.10"
+censor = "0.3"
+
+[features]
+default = ["options", "separators", "suggestions", "leetspeak"]
+serde = ["dep:serde"]
+options = []
+separators = []
+suggestions = []
+leetspeak = ["options", "regex"]
+
+[[bench]]
+name = "decancer_bench"
+harness = false
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["--cfg", "docsrs"]
+
+[package.metadata.cargo-fc]
+exclude_features = ["regex"]
+exclude_feature_sets = [["options", "leetspeak"]]
+
+[profile.release]
+lto = true
+
+[lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin_include)'] }
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }

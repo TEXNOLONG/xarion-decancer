@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2021-2027 null8626
+
+use jni::{
+  jni_sig, jni_str,
+  objects::{JClass, JObject, JObjectArray, JString, JValue},
+  strings::JNIStr,
+  sys::{jboolean, jchar, jint, jlong, jobject, jstring},
+};
+
+mod errors;
+mod util;
+
+use errors::Error;
+
+const CUREDSTRING_CLASS: &JNIStr = jni_str!("io/github/null8626/decancer/CuredString");
+const CURESUGGESTION_CLASS: &JNIStr = jni_str!("io/github/null8626/decancer/CureSuggestion");
+const MATCH_CLASS: &JNIStr = jni_str!("io/github/null8626/decancer/Match");
+
+util::native_methods! {
+  cure(_env, _this: JClass<'local>, input: JString<'local>, options: jint) -> jlong {
+    let input = input.to_string();
+
+    match decancer::cure(&input, options.cast_unsigned().into()) {
+      Ok(output) => Ok(Box::into_raw(Box::new(output)) as _),
+
+      Err(error) => Err(Error::IllegalArgument(error.to_string())),
+    }
+  }
+
+  disableLeetspeak(env, this: JObject<'local>, switch: jboolean) {
+    let inner = util::get_inner!(env, this);
+    let inner_ref = unsafe { &mut *inner };
+
+    inner_ref.disable_leetspeak(switch);
+
+    Ok(())
+  }
+
+  disableAlphabeticalLeetspeak(env, this: JObject<'local>, switch: jboolean) {
+    let inner = util::get_inner!(env, this);
+    let inner_ref = unsafe { &mut *inner };
+
+    inner_ref.disable_alphabetical_leetspeak(switch);
+
+    Ok(())
+  }
+
+  getSuggestions(env, this: JObject<'local>) -> jobject {
+    let inner = util::get_inner!(env, this);
+    let inner_ref = unsafe { &mut *inner };
+
+    Ok(
+      util::jni_unwrap!(
+        env,
+        util::get_suggestions_array(env, inner_ref.get_suggestions())
+      )
+      .into_raw()
+    )
+  }
+
+  find(env, this: JObject<'local>, input: JString<'local>) -> jobject {
+    let inner = util::get_inner!(env, this);
+    let inner_ref = unsafe { &*inner };
+
+    let input = input.to_string();
+
+    Ok(
+      util::jni_unwrap!(
+        env,
+        util::get_matches_array(env, inner_ref, inner_ref.find(&input).collect())
+      )
+      .into_raw(),
+    )
+  }
+
+  findMultiple(env, this: JObject<'local>, input: JObjectArray<'local>) -> jobject {
+    let inner = util::get_inner!(env, this);
+    let inner_ref = unsafe { &*inner };
+
+    let inputs = util::get_string_array!(env, input);
+
+    Ok(
+      util::jni_unwrap!(
+        env,
+        util::get_matches_array(env, inner_ref, inner_ref.find_multiple(inputs))
+      )
+      .into_raw(),
+    )
+  }
+
+  censor(env, this: JObject<'local>, input: JString<'local>, with: jchar) {
+    let inner = util::get_inner!(env, this);
+    let input = input.to_string();
+
+    util::censor!(inner => censor(&input, with))
+  }
+
+  censorMultiple(env, this: JObject<'local>, input: JObjectArray<'local>, with: jchar) {
+    let inner = util::get_inner!(env, this);
+
+    util::censor!(inner => censor_multiple(util::get_string_array!(env, input), with))
+  }
+
+  replace(env, this: JObject<'local>, input: JString<'local>, with: JString<'local>) {
+    let inner = util::get_inner!(env, this);
+
+    let input = input.to_string();
+    let with = with.to_string();
+
+    unsafe {
+      (*inner).replace(&input, &with);
+    }
+
+    Ok(())
+  }
+
+  replaceMultiple(env, this: JObject<'local>, input: JObjectArray<'local>, with: JString<'local>) {
+    let inner = util::get_inner!(env, this);
+    let with = with.to_string();
+
+    unsafe {
+      (*inner).replace_multiple(util::get_string_array!(env, input), &with);
+    }
+
+    Ok(())
+  }
+
+  toString(env, this: JObject<'local>) -> jstring {
+    let inner = util::get_inner!(env, this);
+
+    Ok(util::jni_unwrap!(env, env.new_string(unsafe { &**inner })).into_raw())
+  }
+
+  close(env, this: JObject<'local>) {
+    let inner = util::get_inner_unchecked!(env, this);
+
+    if !inner.is_null() {
+      let _ = unsafe { Box::from_raw(inner) };
+      let descriptor = util::jni_unwrap!(
+        env,
+        env.get_field_id(CUREDSTRING_CLASS, jni_str!("inner"), jni_sig!("J"))
+      );
+
+      util::jni_unwrap!(env, unsafe {
+        env.set_field_unchecked(this, descriptor, JValue::Long(0))
+      });
+    }
+
+    Ok(())
+  }
+}
+
+util::native_comparison_methods! {
+  equals(inner, input) => (*inner) == input,
+
+  startsWith(inner, input) => (*inner).starts_with(&input),
+
+  endsWith(inner, input) => (*inner).ends_with(&input),
+
+  contains(inner, input) => (*inner).contains(&input)
+}

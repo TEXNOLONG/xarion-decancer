@@ -1,0 +1,14 @@
+**/*.node
+**/*.rs
+**/.pnpm-debug.log*
+**/.pnpm-store/
+.cargo
+Cargo.lock
+Cargo.toml
+npm
+pnpm-lock.yaml
+pnpm-workspace.yaml
+retain_data.json
+rustfmt.toml
+target
+test.cjs
